@@ -2,7 +2,7 @@
 
 # MorTrack
 
-**A full-stack personal finance platform — built to solve a real problem, grown phase by phase into a data engineering and business intelligence portfolio project.**
+**A full-stack personal finance platform — built to solve a real problem, grown phase by phase into a data engineering, business intelligence and AI portfolio project.**
 
 [![Live App](https://img.shields.io/badge/Live%20App-mortrack.vercel.app-black?style=for-the-badge&logo=vercel&logoColor=white)](https://mortrack.vercel.app)
 [![GitHub](https://img.shields.io/badge/GitHub-MortadhaHM%2FfollowApp-black?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MortadhaHM/followApp)
@@ -21,7 +21,7 @@ I'm an ERP/BI engineering student in Tunisia. The plan for this project has alwa
 
 It is not a tutorial project and not built on a synthetic dataset. Every transaction in it is real.
 
-**Status:** actively being built. Phases 1, 1v2, 2, 3 (data warehouse with orchestration), and 4 (Power BI dashboards) are complete. Phase 5 (real-time pipeline) is next.
+**Status:** actively being built. Phases 1, 1v2, 2, 3 (data warehouse with orchestration), and 4 (Power BI dashboards) are complete, and the **Ask MorTrack** AI assistant is live. Phase 5 (real-time pipeline) is next.
 
 ### Name and Logo
 
@@ -127,6 +127,8 @@ Planned next:
 | Orchestration | Apache Airflow (Docker Compose) | Phase 3 complete — nightly DAG running |
 | BI (portfolio) | Power BI Desktop | Phase 4 complete — 4-page dashboard |
 | BI (in-app embed) | Power BI Embedded (`/analytics`) | Complete — native dark gold framing |
+| AI assistant | Gemini (`gemini-3.5-flash-lite`) with tool calling, through the OpenAI-compatible API | Live |
+| Semantic search (RAG) | pgvector on Supabase, `gemini-embedding-001` | Live |
 | Streaming | Apache Kafka | Phase 5 |
 | ML | scikit-learn, MLflow | Phase 6 |
 | Large-scale platform (optional) | Databricks, Delta Lake, Spark | Under consideration |
@@ -332,6 +334,8 @@ A chat panel (bottom-right on the dashboard and `/analytics`) that answers quest
 *"How much did I spend on food last month?"*, *"Compare my coffee spending over the last 6 months"*
 or *"Find that birthday gift I bought for my sister"*.
 
+**Full technical documentation: [docs/ASK_MORTRACK.md](docs/ASK_MORTRACK.md)** (architecture, security, tests, problems solved and design decisions).
+
 ### How it works
 
 1. **Tool calling (agent loop).** The FastAPI backend sends the question to the LLM together with six
@@ -373,6 +377,7 @@ or *"Find that birthday gift I bought for my sister"*.
 2. In `finance-app/backend/.env` (and in Render's environment settings) add `LLM_API_KEY=...`.
    Optional: `LLM_MODEL`, `LLM_BASE_URL`, `EMBEDDING_MODEL` (see `.env.example`).
 3. `pip install -r requirements.txt` then `alembic upgrade head` (creates the pgvector table; pgvector is built into Supabase).
+   In production, Render runs the migrations automatically each time it starts.
 4. Run tests: `pytest` (agent tests), or with a throwaway database:
    `TEST_DATABASE_URL=postgresql://... alembic upgrade head && TEST_DATABASE_URL=postgresql://... pytest`.
 
@@ -442,7 +447,7 @@ Not yet decided. If you're viewing this and considering reuse, ask first.
 <div align="center">
 
 **Mortadha HOUIMELI**  
-ERP/BI Engineering Student — Tunisia
+Data & AI Engineer · final-year ERP/BI engineering student — Tunisia
 
 [![GitHub](https://img.shields.io/badge/GitHub-MortadhaHM-black?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MortadhaHM)
 
