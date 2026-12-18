@@ -37,6 +37,7 @@ The app is named **MorTrack** — a combination of my name, Mortadha, and "track
 - A settings page to edit categories, income sources, and life situations at any time
 - Works on desktop and mobile browsers, fully responsive
 - Synced across devices automatically, since everything runs through a shared backend and database
+- **Ask MorTrack (AI assistant):** ask questions about your own money in plain language (English, French or Tunisian Arabic). See [AI Assistant](#ai-assistant--ask-mortrack) below.
 
 ---
 
@@ -57,6 +58,14 @@ React (Vite)  --->  FastAPI  --->  PostgreSQL / public schema (Supabase)
                                              |
                               Power BI Desktop  (4-page dashboard, complete)
                               Recharts in-app   (Phase 4 — real users)
+
+AI assistant ("Ask MorTrack"):
+  React chat panel ---> FastAPI /ai/chat ---> LLM (Gemini, OpenAI-compatible API)
+                              |   ^               | tool calls
+                              |   +---------------+ JSON results
+                              v
+                 read-only, user-scoped tools (SQL aggregates)
+                 + pgvector semantic search over transaction embeddings
 
 Planned next:
   -> Apache Kafka               (real-time updates, Phase 5)
@@ -97,6 +106,8 @@ Planned next:
 ![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 ![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini%20LLM-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+![pgvector](https://img.shields.io/badge/pgvector-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Databricks](https://img.shields.io/badge/Databricks-FF3621?style=for-the-badge&logo=databricks&logoColor=white)
 
 ### Full Stack Summary
@@ -315,6 +326,60 @@ Once running, access the application in your browser (preferably Microsoft Edge)
 
 ---
 
+## AI Assistant — "Ask MorTrack"
+
+A chat panel (bottom-right on the dashboard and `/analytics`) that answers questions such as
+*"How much did I spend on food last month?"*, *"Compare my coffee spending over the last 6 months"*
+or *"Find that birthday gift I bought for my sister"*.
+
+### How it works
+
+1. **Tool calling (agent loop).** The FastAPI backend sends the question to the LLM together with six
+   function schemas: `get_summary`, `breakdown_by_category`, `monthly_trend`, `find_transactions`,
+   `semantic_search`, `list_categories`. The model chooses which to call and with which arguments;
+   the backend runs them and returns JSON; the loop repeats (max 5 steps) until the model writes the answer.
+   Every number in an answer therefore comes from a real database query, not from the model's memory.
+2. **RAG with pgvector.** Each transaction is turned into a short text document
+   (type, amount, category, date, description, tags) and embedded with `gemini-embedding-001`
+   (truncated to 768 dimensions, Matryoshka-style). Vectors live in a `transaction_embeddings` table in
+   Supabase with an HNSW cosine index. `semantic_search` embeds the question and retrieves the nearest
+   transactions, so vague wording still finds the right rows. New or edited transactions are embedded in a
+   FastAPI background task; older ones are back-filled on the first question.
+3. **Guardrails.**
+   - The model never writes SQL: it can only call typed, validated, read-only functions.
+   - The user id comes from the JWT on the server, so a prompt-injected "show me someone else's data" can't work.
+   - Transaction text is treated as data in the system prompt; history and message sizes are capped;
+     20 questions per user per hour.
+   - The UI shows which tools produced each answer, for transparency.
+4. **Provider-agnostic.** The backend uses the OpenAI-compatible API, so Gemini (default, free tier),
+   OpenAI, Groq, Mistral or a local Ollama work by changing environment variables only.
+
+### Code
+
+| Path | Role |
+|---|---|
+| `finance-app/backend/app/ai/llm.py` | OpenAI-compatible client and embeddings |
+| `finance-app/backend/app/ai/embeddings.py` | Builds and syncs the pgvector index |
+| `finance-app/backend/app/ai/tools.py` | The tool schemas and their user-scoped SQL |
+| `finance-app/backend/app/ai/agent.py` | System prompt and tool-calling loop |
+| `finance-app/backend/app/routers/ai.py` | `/ai/chat`, `/ai/status`, `/ai/reindex`, rate limit |
+| `finance-app/backend/alembic/versions/003_add_transaction_embeddings.py` | pgvector extension, table, HNSW index |
+| `finance-app/frontend/src/components/AskMorTrack.jsx` | Chat panel |
+| `finance-app/backend/tests/` | Agent-loop tests with a scripted fake model, plus DB tests for scoping and retrieval |
+
+### Setup
+
+1. Get a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. In `finance-app/backend/.env` (and in Render's environment settings) add `LLM_API_KEY=...`.
+   Optional: `LLM_MODEL`, `LLM_BASE_URL`, `EMBEDDING_MODEL` (see `.env.example`).
+3. `pip install -r requirements.txt` then `alembic upgrade head` (creates the pgvector table; pgvector is built into Supabase).
+4. Run tests: `pytest` (agent tests), or with a throwaway database:
+   `TEST_DATABASE_URL=postgresql://... alembic upgrade head && TEST_DATABASE_URL=postgresql://... pytest`.
+
+Without `LLM_API_KEY` the rest of the app works normally and the chat panel says the assistant isn't configured.
+
+---
+
 ## Roadmap
 
 | Phase | Status | Description |
@@ -324,6 +389,7 @@ Once running, access the application in your browser (preferably Microsoft Edge)
 | 2 — Cross-platform sync | Done | Achieved through shared cloud deployment |
 | 3 — Data warehouse | Done | Constellation schema, dbt pipeline, and nightly Airflow orchestration |
 | 4 — BI dashboards | Done | 4-page Power BI dashboard connected to the warehouse |
+| AI — Ask MorTrack | Done | LLM tool-calling assistant with pgvector semantic search (RAG) |
 | 5 — Real-time pipeline | Planned | Kafka streaming into the warehouse |
 | 6 — Machine learning | Planned | Forecasting, anomaly detection, spending clusters |
 | Optional — Databricks | Planned | Enterprise-scale data lake and processing |

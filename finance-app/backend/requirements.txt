@@ -10,3 +10,5 @@ python-dotenv
 alembic
 pydantic-settings
 email-validator
+# AI assistant: OpenAI-compatible client (works with Gemini, OpenAI, Groq, Ollama...)
+openai>=1.40

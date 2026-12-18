@@ -8,7 +8,7 @@ from fastapi import FastAPI, Response, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.security import get_current_user
-from app.routers import auth, profile, transactions, categories
+from app.routers import ai, auth, profile, transactions, categories
 from app.models.profile import UserProfile
 from app.database import get_db
 from sqlalchemy.orm import Session
@@ -70,6 +70,7 @@ app.include_router(auth.router)
 app.include_router(profile.router)
 app.include_router(transactions.router)
 app.include_router(categories.router)
+app.include_router(ai.router)
 
 
 def get_categories_for_user(db: Session, current_user):

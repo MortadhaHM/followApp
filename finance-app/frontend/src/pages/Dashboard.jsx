@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import TransactionForm from "../components/TransactionForm.jsx";
 import TransactionList from "../components/TransactionList.jsx";
+import AskMorTrack from "../components/AskMorTrack.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -81,6 +82,7 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
+      <AskMorTrack />
     </>
   );
 }

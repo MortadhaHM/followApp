@@ -9,6 +9,7 @@
 
 import { useRef } from "react";
 import Navbar from "../components/Navbar.jsx";
+import AskMorTrack from "../components/AskMorTrack.jsx";
 
 const REPORT_ID = "553d2c00-97f0-4483-9fef-05deb79dce25";
 const TENANT_ID = "604f1a96-cbe8-43f8-abbf-f8eaf5d85730";
@@ -69,6 +70,7 @@ export default function Analytics() {
           />
         </div>
       </main>
+      <AskMorTrack />
     </>
   );
 }

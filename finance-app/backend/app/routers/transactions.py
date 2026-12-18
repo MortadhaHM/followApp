@@ -5,9 +5,10 @@ Users can only access their own transactions.
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.ai.embeddings import embed_transaction_background
 from app.core.security import get_current_user
 from app.database import get_db
 from app.models.transaction import Transaction
@@ -24,6 +25,7 @@ router = APIRouter(prefix="/transactions", tags=["transactions"])
 @router.post("/", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 def create_transaction(
     data: TransactionCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -40,6 +42,8 @@ def create_transaction(
     db.add(transaction)
     db.commit()
     db.refresh(transaction)
+    # Keep the AI assistant's semantic-search index fresh (runs after the response is sent).
+    background_tasks.add_task(embed_transaction_background, transaction.id)
     return transaction
 
 
@@ -72,6 +76,7 @@ def get_transaction(
 def update_transaction(
     transaction_id: UUID,
     data: TransactionUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -84,6 +89,7 @@ def update_transaction(
 
     db.commit()
     db.refresh(transaction)
+    background_tasks.add_task(embed_transaction_background, transaction.id)
     return transaction
 
 
